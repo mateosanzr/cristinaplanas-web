@@ -385,6 +385,17 @@ html,body{background:#f3f1ea!important}
 #cp-root .work .txt{display:block!important;max-width:none!important}
 #cp-root .work .tcols{columns:3 16rem!important;column-gap:2.6rem!important}
 #cp-root .work .tcols .slinks{margin:1rem 0 0!important;break-inside:avoid}
+
+/* ═════ v14: recogido → texto corto en una columna y enlaces en otra; desplegado → columnas equilibradas ═════ */
+#cp-root .work .txt:not(.open) .tcols{columns:auto!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:2.6rem;align-items:start}
+#cp-root .work .txt:not(.open) .tcols .lead{grid-column:1;margin:0!important}
+#cp-root .work .txt:not(.open) .tbody.long .tcols .lead{grid-column:1 / span 2;columns:2;column-gap:2.6rem}
+#cp-root .work .txt:not(.open) .tcols .slinks{grid-column:3;grid-row:1;margin:0!important}
+@media (max-width:1180px){
+#cp-root .work .txt:not(.open) .tcols{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cp-root .work .txt:not(.open) .tbody.long .tcols .lead{grid-column:1;columns:auto}
+#cp-root .work .txt:not(.open) .tcols .slinks{grid-column:2}
+}
 `;
   var HTML = `<div id="top">
   <h1><a href="#cover">Cristina Planas</a></h1>
@@ -444,7 +455,7 @@ html,body{background:#f3f1ea!important}
         + (fn ? `<div class="fn">${fn.map(p=>`<p>${p}</p>`).join('')}</div>` : '')
         + (w.l ? `<p><a class="ext" href="${w.l[1]}" target="_blank" rel="noopener">${t(w.l[0])} ↗</a></p>` : '');
       const lk = typeof linksHTML === 'function' ? linksHTML(w) : '';
-      return `<div class="tbody"><div class="tcols"><p class="lead">${ps[0]}</p>` + (rest ? `<div class="more">${rest}</div>` : '') + lk + `</div>`
+      return `<div class="tbody${(ps[0] || '').replace(/<[^>]+>/g,'').length > 420 ? ' long' : ''}"><div class="tcols"><p class="lead">${ps[0]}</p>` + (rest ? `<div class="more">${rest}</div>` : '') + lk + `</div>`
         + (rest ? `<button class="rm" type="button">${t('more')}</button>` : '') + `</div>`;
     }
     function renderInfo(){
@@ -998,14 +1009,17 @@ en:[["Leisure in Wartime","Site-specific installation","A.M.A. (Arts Meets Apolo
       const prim = J.meshes[0].primitives[0];
       const pos = accessor(J,bin,prim.attributes.POSITION);
       const uv  = accessor(J,bin,prim.attributes.TEXCOORD_0);
-      const ind = accessor(J,bin,prim.indices);
+      let ind = accessor(J,bin,prim.indices);
       const nor = prim.attributes.NORMAL !== undefined ? accessor(J,bin,prim.attributes.NORMAL) : normals(pos,ind);
+      /* SIN_PATAS: se quitan las patas (todo lo que queda por debajo de y = 0.50 m) */
+      const Y0 = 0.50;
+      { const keep = []; for(let t=0;t<ind.length;t+=3){ const a=ind[t], b=ind[t+1], c=ind[t+2]; if(Math.min(pos[3*a+1],pos[3*b+1],pos[3*c+1]) >= Y0) keep.push(a,b,c); } ind = new Uint32Array(keep); }
       count = ind.length;
 
       const mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
-      for(let i=0;i<pos.length;i+=3) for(let k=0;k<3;k++){ mn[k]=Math.min(mn[k],pos[i+k]); mx[k]=Math.max(mx[k],pos[i+k]); }
+      for(let i=0;i<pos.length;i+=3) if(pos[i+1] >= Y0) for(let k=0;k<3;k++){ mn[k]=Math.min(mn[k],pos[i+k]); mx[k]=Math.max(mx[k],pos[i+k]); }
       center = [0,1,2].map(k=>(mn[k]+mx[k])/2);
-      radius = 0; for(let i=0;i<pos.length;i+=3) radius = Math.max(radius, Math.hypot(pos[i]-center[0],pos[i+1]-center[1],pos[i+2]-center[2]));
+      radius = 0; for(let i=0;i<pos.length;i+=3) if(pos[i+1] >= Y0) radius = Math.max(radius, Math.hypot(pos[i]-center[0],pos[i+1]-center[1],pos[i+2]-center[2]));
 
       gl.useProgram(prog);
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -1422,7 +1436,7 @@ html,body{background:#f3f1ea!important}
         + (fn ? `<div class="fn">${fn.map(p=>`<p>${p}</p>`).join('')}</div>` : '')
         + (w.l ? `<p><a class="ext" href="${w.l[1]}" target="_blank" rel="noopener">${t(w.l[0])} ↗</a></p>` : '');
       const lk = typeof linksHTML === 'function' ? linksHTML(w) : '';
-      return `<div class="tbody"><div class="tcols"><p class="lead">${ps[0]}</p>` + (rest ? `<div class="more">${rest}</div>` : '') + lk + `</div>`
+      return `<div class="tbody${(ps[0] || '').replace(/<[^>]+>/g,'').length > 420 ? ' long' : ''}"><div class="tcols"><p class="lead">${ps[0]}</p>` + (rest ? `<div class="more">${rest}</div>` : '') + lk + `</div>`
         + (rest ? `<button class="rm" type="button">${t('more')}</button>` : '') + `</div>`;
     }
     function renderInfo(){
@@ -1978,14 +1992,17 @@ en:[["Leisure in Wartime","Site-specific installation","A.M.A. (Arts Meets Apolo
       const prim = J.meshes[0].primitives[0];
       const pos = accessor(J,bin,prim.attributes.POSITION);
       const uv  = accessor(J,bin,prim.attributes.TEXCOORD_0);
-      const ind = accessor(J,bin,prim.indices);
+      let ind = accessor(J,bin,prim.indices);
       const nor = prim.attributes.NORMAL !== undefined ? accessor(J,bin,prim.attributes.NORMAL) : normals(pos,ind);
+      /* SIN_PATAS: se quitan las patas (todo lo que queda por debajo de y = 0.50 m) */
+      const Y0 = 0.50;
+      { const keep = []; for(let t=0;t<ind.length;t+=3){ const a=ind[t], b=ind[t+1], c=ind[t+2]; if(Math.min(pos[3*a+1],pos[3*b+1],pos[3*c+1]) >= Y0) keep.push(a,b,c); } ind = new Uint32Array(keep); }
       count = ind.length;
 
       const mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
-      for(let i=0;i<pos.length;i+=3) for(let k=0;k<3;k++){ mn[k]=Math.min(mn[k],pos[i+k]); mx[k]=Math.max(mx[k],pos[i+k]); }
+      for(let i=0;i<pos.length;i+=3) if(pos[i+1] >= Y0) for(let k=0;k<3;k++){ mn[k]=Math.min(mn[k],pos[i+k]); mx[k]=Math.max(mx[k],pos[i+k]); }
       center = [0,1,2].map(k=>(mn[k]+mx[k])/2);
-      radius = 0; for(let i=0;i<pos.length;i+=3) radius = Math.max(radius, Math.hypot(pos[i]-center[0],pos[i+1]-center[1],pos[i+2]-center[2]));
+      radius = 0; for(let i=0;i<pos.length;i+=3) if(pos[i+1] >= Y0) radius = Math.max(radius, Math.hypot(pos[i]-center[0],pos[i+1]-center[1],pos[i+2]-center[2]));
 
       gl.useProgram(prog);
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
