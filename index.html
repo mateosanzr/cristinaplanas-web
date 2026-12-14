@@ -1661,6 +1661,17 @@ en:[["Leisure in Wartime","Site-specific installation","A.M.A. (Arts Meets Apolo
       const st = viewer.querySelector('.stext'); if(st) st.style.maxHeight = DESK ? (H + 26) + 'px' : 'none';
     }
     addEventListener('resize', ()=>{ layoutStrip(); });
+    /* móvil/tablet: fotos y vídeos a la misma altura, aunque la foto tenga poca resolución */
+    function fitMedia(){
+      document.querySelectorAll('#works .gal > img, #works .gal > video').forEach(e=>{
+        e.style.width = ''; e.style.height = '';
+        const cs = getComputedStyle(e), mw = parseFloat(cs.maxWidth), mh = parseFloat(cs.maxHeight);
+        if(!(mw > 0 && mh > 0)) return;
+        const ar = (+e.getAttribute('width') || 1) / (+e.getAttribute('height') || 1), w = Math.min(mw, mh * ar);
+        e.style.width = Math.floor(w) + 'px'; e.style.height = Math.floor(w / ar) + 'px';
+      });
+    }
+    fitMedia(); addEventListener('resize', fitMedia);
     function closeSheet(){}
     function openSheet(i){ showProject(i); }
     function viewerInView(){ const r = viewer.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > innerHeight * .45; }
