@@ -1661,14 +1661,19 @@ en:[["Leisure in Wartime","Site-specific installation","A.M.A. (Arts Meets Apolo
       const st = viewer.querySelector('.stext'); if(st) st.style.maxHeight = DESK ? (H + 26) + 'px' : 'none';
     }
     addEventListener('resize', ()=>{ layoutStrip(); });
-    /* móvil/tablet: fotos y vídeos a la misma altura, aunque la foto tenga poca resolución */
+    /* móvil/tablet: todas las fotos y vídeos a la altura de una foto horizontal (3:2); las verticales, más estrechas */
     function fitMedia(){
-      document.querySelectorAll('#works .gal > img, #works .gal > video').forEach(e=>{
-        e.style.width = ''; e.style.height = '';
-        const cs = getComputedStyle(e), mw = parseFloat(cs.maxWidth), mh = parseFloat(cs.maxHeight);
+      document.querySelectorAll('#works .gal').forEach(g=>{
+        const els = [...g.querySelectorAll(':scope > img, :scope > video')]; if(!els.length) return;
+        els.forEach(e=>{ e.style.width = ''; e.style.height = ''; });
+        const cs = getComputedStyle(els[0]), mw = parseFloat(cs.maxWidth), mh = parseFloat(cs.maxHeight);
         if(!(mw > 0 && mh > 0)) return;
-        const ar = (+e.getAttribute('width') || 1) / (+e.getAttribute('height') || 1), w = Math.min(mw, mh * ar);
-        e.style.width = Math.floor(w) + 'px'; e.style.height = Math.floor(w / ar) + 'px';
+        const H = Math.floor(Math.min(mw / 1.5, mh));
+        els.forEach(e=>{
+          const ar = (+e.getAttribute('width') || 1) / (+e.getAttribute('height') || 1);
+          e.style.height = H + 'px'; e.style.width = Math.floor(Math.min(mw, H * ar)) + 'px'; e.style.objectFit = 'cover';
+        });
+        g.style.height = 'auto'; g.style.alignItems = 'flex-start';
       });
     }
     fitMedia(); addEventListener('resize', fitMedia);
